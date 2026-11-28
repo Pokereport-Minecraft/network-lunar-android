@@ -341,7 +341,7 @@ abstract class Launcher(
 
         //Add automatically generated args
         val ramAllocationString = ramAllocation.toString()
-        args.add("-Xms${ramAllocationString}M")
+        args.add("-Xms256M")
         args.add("-Xmx${ramAllocationString}M")
 
         args.add("-Dorg.lwjgl.openal.libname=${PathManager.DIR_NATIVE_LIB}/libopenal.so")

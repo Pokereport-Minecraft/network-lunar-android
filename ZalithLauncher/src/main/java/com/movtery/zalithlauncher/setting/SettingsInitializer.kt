@@ -62,7 +62,8 @@ fun findBestRAMAllocation(context: Context): Int {
         deviceRam < 2048 -> 656
         deviceRam < 3064 -> 936
         deviceRam < 4096 -> 1144
-        deviceRam < 6144 -> 1536
-        else -> 2048 //Default RAM allocation for 64 bits
+        deviceRam < 5000 -> 1792
+        deviceRam < 7168 -> 2560
+        else -> 3072 //Default RAM allocation for 64 bits
     }
 }
