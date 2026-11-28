@@ -150,7 +150,9 @@ class LunarHome : Activity() {
         }
         pendingApk=null
         val uri=FileProvider.getUriForFile(this,packageName+".provider",file)
-        startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri,"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+        @Suppress("DEPRECATION")
+        val install = Intent(Intent.ACTION_INSTALL_PACKAGE,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        startActivity(install)
     }
     @Deprecated("Activity result")
     override fun onActivityResult(requestCode: Int,resultCode: Int,data: Intent?) {
