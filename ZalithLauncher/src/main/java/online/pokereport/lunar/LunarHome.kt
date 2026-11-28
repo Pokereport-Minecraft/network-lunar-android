@@ -132,7 +132,10 @@ class LunarHome : Activity() {
                             })
                             prefs.edit().putString("openedPack",hash).apply(); finish()
                         }
-                    } else ui { startActivity(Intent(this,SplashActivity::class.java)); finish() }
+                    } else ui {
+                        prefs.edit().putString("playVersion",row.getString("version")).apply()
+                        startActivity(Intent(this,SplashActivity::class.java)); finish()
+                    }
                 } else ui { status.text="Mobile Lite · "+feed.getJSONObject("pack").getString("version");toggle(false) }
             } catch(e: Exception) {
                 ui { status.text="No se pudo preparar la descarga. Comprueba Internet y reintenta.";toggle(false) }

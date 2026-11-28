@@ -528,6 +528,21 @@ private fun NavigationUI(
             popTransitionSpec = rememberTransitionSpec(),
             entryProvider = entryProvider {
                 entry<NormalNavKey.LauncherMain> {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    val installed by VersionsManager.versions.collectAsStateWithLifecycle()
+                    LaunchedEffect(installed) {
+                        val prefs = context.getSharedPreferences("network-lunar", android.content.Context.MODE_PRIVATE)
+                        val requested = prefs.getString("playVersion",null) ?: return@LaunchedEffect
+                        if(installed.isEmpty()) return@LaunchedEffect
+                        val target = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            installed.firstOrNull { version ->
+                                val marker = java.io.File(version.getGameDir(),"config/network-lunar-mobile.txt")
+                                version.isValid() && marker.isFile && marker.length()<80 && marker.readText().trim()==requested
+                            }
+                        }
+                        prefs.edit().remove("playVersion").apply()
+                        if(target!=null) eventViewModel.sendEvent(EventViewModel.Event.Launch.PlayServer(target,"play.pokereport.online"))
+                    }
                     LauncherScreen(
                         backStackViewModel = screenBackStackModel,
                         navigateToVersions = navigateToVersions,
