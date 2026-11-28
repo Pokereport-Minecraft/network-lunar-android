@@ -213,7 +213,7 @@ class SplashActivity : BaseAppCompatActivity() {
                 )
             )
         }
-        Jre.entries.forEach { jre ->
+        listOf(Jre.JRE_21).forEach { jre ->
             val task = UnpackJreTask(this@SplashActivity, jre)
             if (!task.isCheckFailed()) {
                 unpackItems.add(
@@ -307,7 +307,7 @@ class SplashActivity : BaseAppCompatActivity() {
             if (areAllTasksFinished()) {
                 AllSettings.javaRuntime.apply {
                     //检查并设置默认的Java环境
-                    if (getValue().isEmpty()) save(Jre.JRE_8.jreName)
+                    if (getValue().isEmpty()) save(Jre.JRE_21.jreName)
                 }
                 finishSplash()
             }
