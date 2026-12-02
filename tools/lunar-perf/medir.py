@@ -124,8 +124,19 @@ def main():
             mem.append({"t": round(now), **meminfo(a.serial, pid)})
             therm.append({"t": round(now), **thermal(a.serial)})
         time.sleep(2)
+    # Resumen por minuto: revela calentamiento (JIT, mallas de chunks, modelos) y deriva del sistema.
+    pts = sorted(set(present))
+    por_minuto = []
+    if pts:
+        base = pts[0]
+        for m in range(int((pts[-1] - base) / 60e9) + 1):
+            win = [p for p in pts if base + m * 60e9 <= p < base + (m + 1) * 60e9]
+            s = summarize(win)
+            if "fps_medio" in s:
+                por_minuto.append({"minuto": m, "fps_medio": s["fps_medio"], "frame_p95_ms": s["frame_p95_ms"]})
     result = {"etiqueta": a.etiqueta, "serial": a.serial, "inicio": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(t0)),
-              "segundos": a.segundos, "capa": layer, "resumen": summarize(present), "memoria": mem, "termico": therm,
+              "segundos": a.segundos, "capa": layer, "resumen": summarize(present), "por_minuto": por_minuto,
+              "memoria": mem, "termico": therm,
               "mismo_pid_al_final": game_pid(a.serial) == pid}
     out = Path(a.salida); out.mkdir(parents=True, exist_ok=True)
     f = out / f"{a.etiqueta}-{time.strftime('%Y%m%d-%H%M%S')}.json"

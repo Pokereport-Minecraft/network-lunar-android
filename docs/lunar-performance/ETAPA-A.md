@@ -86,7 +86,29 @@ Metodología: `tools/lunar-perf/medir.py` (SurfaceFlinger `--latency` de la capa
 - Conclusión: en este teléfono el límite es el **tamaño del contenido cargado** (265 mods y 37 resource packs) más el gasto nativo, no la configuración de la JVM. La temperatura no influye. Las siguientes palancas son reducir el conjunto vivo (REI, resource packs cosméticos, mods solo de escritorio) y medir Sodium.
 - El staging del móvil estaba en Cobblemon 1.8.1. Con el cliente 0.4.88 (Cobblemon 1.8.4) el `DataTracker` fallaba (índice 56 de 47) y desconectaba. Se actualizaron sus JAR a los de la réplica 0.4.88, con copia de los anteriores en `mods-0475-20261202`.
 
-## Siguiente
+## A-B-A de REI y reproducibilidad (16:20–17:00)
+
+| Ensayo | FPS medio | Mediana | p95 | Arranque |
+|---|---|---|---|---|
+| Base 1 con REI (medida unos 18 min después de lanzar) | 9,32 | 9,98 | 267 ms | 321,7 s |
+| Sin REI ni LumyREI (unos 8 min después de lanzar) | 3,14 | 3,52 | 718 ms | 359,7 s |
+| Base 2 con REI (unos 9 min después de lanzar) | 2,92 | 3,99 | 1035 ms | 389,6 s |
+| Base 2 seguida, 10 min más, por minuto | 3,9–8,6 | — | 217–651 ms | — |
+
+- Quitar REI **no produce una diferencia medible** ni en FPS ni en arranque (los arranques varían ±35 s con el mismo pack).
+- La base 1 no se reproduce. Los FPS por minuto oscilan sin tendencia clara mientras el kernel consume hasta un 289 % de CPU de sistema con 4,8 GB de swap. En este teléfono domina la **paginación zram**: mientras el proceso ocupe unos 4 GB, ningún ajuste fino será medible.
+- Desglose de `dumpsys meminfo -d` del proceso `:game` (`mediciones/meminfo-detalle-conREI.txt`):
+  - Memoria anónima de la JVM: unos 3,05 GB (808 MB residentes y 2,25 GB en swap). G1 compromete los 2560 MB con un conjunto vivo de ~1,6 GB.
+  - Heap nativo: 780 MB asignados (108 MB residentes y 573 MB en swap).
+  - GL + EGL: 365 MB.
+- `tools/lunar-perf/sesion.sh` automatiza el recorrido: lanzar, entrar al staging por teclado comprobando el destino 127.0.0.1:25639, iniciar sesión y medir. Si el destino no es el esperado, cierra el juego.
+
+## Siguiente (revisado)
+
+1. Build de pruebas `profileable` (solo en el canal de pruebas) para atribuir el heap nativo con Perfetto heapprofd y la CPU con simpleperf (MobileGlues, Cobblemon o audio).
+2. A/B de que G1 devuelva la memoria sobrante (`MaxHeapFreeRatio`, `G1PeriodicGCInterval`), manteniendo Xmx 2560, con calentamiento fijo de 15 min y reinicio del teléfono entre ensayos.
+3. Reducir el conjunto vivo: resource packs cosméticos y mods de escritorio, siempre con A/B.
+4. Sodium, ImmediatelyFast y EntityCulling.
 
 1. CI de este cambio e instalación en el V2249.
 2. Línea base reproducible contra el staging local (adb reverse, cuenta sintética): FPS y frametimes con SurfaceFlinger, PSS de `:game`, temperatura y 15 min de duración.
