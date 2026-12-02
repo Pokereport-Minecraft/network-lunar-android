@@ -51,6 +51,23 @@ d20a51186ec5575a998998b5138549d795baeb3d5c2f88fb14b21f6943db68f1  2026-11-28-2.l
 3f0f34c7d7c2a89b8b0e4a40faa619260f95f029f0dd725e5b3d6f0935b1ea0e  options.txt
 ```
 
+## Instalación limpia observada (02-12, V2249, Wi-Fi, build de pruebas c63c1d2)
+
+| Paso | Hora | Nota |
+|---|---|---|
+| JUGAR en LunarHome | 15:16:35 | Muestra «Ultra Lite · limita la gráfica · Mali-G52 MC2» |
+| Bienvenida de Zalith con acuerdo de usuario | — | En inglés; requiere aceptación manual del jugador |
+| Extracción de componentes (Java 21, JNA…) | — | Botón manual «Instalar» |
+| Nombre de la versión | 15:18:34 | Diálogo manual |
+| Mods: 128 archivos, 522 MB | ~15 s | 36 MB/s |
+| Vanilla 1.21.1: 3955 archivos, 872 MB | ~90 s | 18 MB/s |
+| «Moviendo archivos del modpack» | ~115 s, fin 15:22:15 | Copia archivo a archivo |
+| Tutorial guiado y cuenta Offline | — | Cinco pantallas más antes de Jugar |
+
+Fallo corregido en esta rama: `copyDirectoryContents` copiaba uno a uno y **tragaba los errores de copia**, de modo que una instalación incompleta se daba por buena. Los tres instaladores de modpack usan ahora `moveDirectoryContents`, que renombra cuando es posible y aborta si falta o difiere un archivo. Está pendiente compilarlo en la CI y medirlo.
+
+Fricción para la etapa B: entre JUGAR y la partida hay seis interacciones manuales que un jugador nuevo no debería ver (acuerdo, extracción, nombre, tutorial, tipo de cuenta, segundo Jugar). El acuerdo se mantiene, pero debe presentarse en español y dentro del flujo de PokeReport.
+
 ## Siguiente
 
 1. CI de este cambio e instalación en el V2249.

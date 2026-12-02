@@ -35,7 +35,7 @@ import com.movtery.zalithlauncher.game.version.installed.VersionFolders
 import com.movtery.zalithlauncher.game.version.installed.getVersionIconFile
 import com.movtery.zalithlauncher.path.PathManager
 import com.movtery.zalithlauncher.ui.androidText
-import com.movtery.zalithlauncher.utils.file.copyDirectoryContents
+import com.movtery.zalithlauncher.utils.file.moveDirectoryContents
 import com.movtery.zalithlauncher.utils.logging.Logger
 import com.movtery.zalithlauncher.utils.network.downloadFile
 import com.movtery.zalithlauncher.utils.network.downloadFileFromSources
@@ -311,8 +311,8 @@ class ModPackInstaller(
         dispatcher = Dispatchers.IO,
         task = { task ->
             task.updateProgress(-1f)
-            //复制文件
-            copyDirectoryContents(
+            //移动文件（Network Lunar：重命名优先，失败即中止）
+            moveDirectoryContents(
                 tempVersionsDir,
                 targetClientDir
             ) { percentage ->

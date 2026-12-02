@@ -492,6 +492,43 @@ suspend fun copyDirectoryContents(
 }
 
 /**
+ * Network Lunar: mueve el contenido de un directorio temporal a su destino.
+ * Renombra cuando origen y destino están en el mismo sistema de archivos (instantáneo)
+ * y copia solo si no es posible. Cualquier fallo se propaga: una instalación con
+ * archivos que faltan nunca debe darse por terminada.
+ */
+suspend fun moveDirectoryContents(
+    from: File,
+    to: File,
+    onProgress: ((Float) -> Unit)? = null
+) = withContext(Dispatchers.IO) {
+    val normalizedFrom = from.absoluteFile.normalize()
+    val normalizedTo = to.absoluteFile.normalize()
+    val allFiles = normalizedFrom.walkTopDown().filter { it.isFile }.toList()
+    if (allFiles.isEmpty()) {
+        onProgress?.invoke(1.0f)
+        return@withContext
+    }
+    var copied = 0
+    allFiles.forEachIndexed { index, file ->
+        ensureActive()
+        val targetFile = File(normalizedTo, file.relativeTo(normalizedFrom).path)
+        val size = file.length()
+        targetFile.ensureParentDirectory()
+        if (targetFile.exists() && !targetFile.delete()) throw IOException("No se pudo reemplazar ${targetFile.path}")
+        if (!file.renameTo(targetFile)) {
+            file.copyTo(targetFile, overwrite = true)
+            copied++
+        }
+        if (!targetFile.isFile || targetFile.length() != size) {
+            throw IOException("Archivo incompleto tras mover: ${targetFile.path}")
+        }
+        onProgress?.invoke((index + 1).toFloat() / allFiles.size)
+    }
+    Logger.info(TAG, "moved ${allFiles.size} files to ${normalizedTo.path} (${copied} copied across filesystems)")
+}
+
+/**
  * 以递归的方式，收集一个文件夹内的全部文件
  * @param summitFile 提交获取到的文件
  */

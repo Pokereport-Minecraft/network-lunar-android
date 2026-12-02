@@ -32,7 +32,7 @@ import com.movtery.zalithlauncher.game.download.modpack.platform.AbstractPack
 import com.movtery.zalithlauncher.game.download.modpack.platform.PackPlatform
 import com.movtery.zalithlauncher.game.version.installed.VersionConfig
 import com.movtery.zalithlauncher.ui.androidText
-import com.movtery.zalithlauncher.utils.file.copyDirectoryContents
+import com.movtery.zalithlauncher.utils.file.moveDirectoryContents
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -173,8 +173,8 @@ abstract class ModPackInfoTask(
         dispatcher = Dispatchers.IO,
         task = { task ->
             task.updateProgress(-1f)
-            //复制文件
-            copyDirectoryContents(
+            //移动文件（Network Lunar：重命名优先，失败即中止）
+            moveDirectoryContents(
                 tempVersionsDir,
                 targetClientDir
             ) { percentage ->
