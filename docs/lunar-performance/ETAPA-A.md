@@ -1,0 +1,60 @@
+# Lunar Performance Engine · Etapa A (auditoría) · 02-12-2026
+
+Rama base: `network-lunar` @ 9e35250 (Zalith 2.8.2 + 6 commits propios, publicada en GitHub). Launcher instalado en el teléfono de pruebas: 1.0.4 (104).
+
+## Dispositivo físico de referencia
+
+vivo V2249 · MediaTek MT6769V/CZ (Helio G85, 8 núcleos, máx. 2,0 GHz) · Mali-G52 MC2 (GLES 3.2, driver r32p1) · MemTotal 5.726 MiB, 1.806 MiB disponibles en reposo · Android 15 (API 35) · 1080×2388 a 60 Hz · ARM64.
+
+Por RAM sería «Equilibrado»; por GPU es Ultra Lite. Es el caso que demuestra que clasificar solo por RAM es un error.
+
+## Medido (sesión del 28-11, registros extraídos del teléfono)
+
+| Hecho | Valor | Fuente |
+|---|---|---|
+| Mods cargados | 265 | latest.log:3 |
+| Arranque hasta el menú | 339,08 s | latest.log:1270 |
+| Heap | 2560 MB (`findBestRAMAllocation`, 5000–7168 MB) | latest.log:480 |
+| Renderizador | MobileGlues, runtime Internal-21, LWJGL 3.3.3 | launcher-last.log |
+| Recarga de REI al entrar al servidor | 49,03 s, 749 errores de ítems inválidos | latest.log:~2232 |
+| WaterMedia/FFmpeg | falla al cargar nativos en el arranque | latest.log:640-652 |
+| Sodium, ImmediatelyFast, EntityCulling | **ausentes** del perfil Lite | lista de mods |
+| Optimización presente | FerriteCore 7.0.3, ModernFix 5.25.1, Lithium 0.15.4, Krypton 0.2.8 | lista de mods |
+| Resolución por defecto | 60 % (cambio propio del commit 0d8d72f) | SettingsInitializer |
+
+No medido todavía: FPS, tiempos de frame, PSS/RSS, GC, temperatura ni batería. Ningún perfil está certificado.
+
+## Hallazgos priorizados
+
+1. **Sin Sodium en móvil.** Es la palanca de FPS con más peso potencial. `pack/build_trial.py` ya genera los ensayos A/B, pero nunca se probaron en un teléfono físico.
+2. **Arranque de 5,6 min.** Hay candidatos medibles: REI (49 s de recarga más 749 errores por mods de almacenamiento), el intento fallido de FFmpeg de WaterMedia y los registros vacíos de vanillabackport.
+3. **Base Zalith desfasada.** El `main` de GitHub tiene correcciones posteriores a 2.8.2, entre ellas `fix/cve-2026-114938` (25-11). Hay que evaluar el rebase de `network-lunar`.
+4. **El heap solo depende de la RAM total.** Falta medir el PSS real del proceso `:game` antes de fijar presupuestos por perfil.
+5. Mod con petición externa fallida a `vsbmeza3.com` («supporter list»). Falta identificar qué mod es y auditarlo.
+
+## Primer incremento (este cambio)
+
+`online.pokereport.lunar.perf`, en modo observación (no cambia ningún ajuste):
+
+- `PerformanceTier`: perfil = mínimo de RAM, CPU y GPU, con indicación de qué lo limita. Las GPU desconocidas se tratan con prudencia y los equipos de 32 bits quedan como no compatibles.
+- `DeviceProbe`: lee el GL_RENDERER real con un contexto EGL de 1×1 (en caché por fingerprint), la frecuencia de la CPU desde sysfs y el estado térmico.
+- `ExitClassifier`: distingue el último cierre del proceso `:game` mediante `ApplicationExitInfo` (falta de memoria/LMK, gráfico, nativo, Java, ANR o sistema) y muestra un mensaje concreto en `LunarHome`.
+
+Pruebas: `PerformanceTierTest`, con 10/10 correctas compiladas con Kotlin 2.3.20 contra un sustituto de JUnit. Pendiente: compilar el APK en la CI y probar en el V2249.
+
+## Evidencias (SHA-256, en `PokeReport-Devkit/reports/lunar-android-etapaA/phone`)
+
+```
+798458aac4bc3c5eab0684f70fa1c019d6e2335fb45bf3acd445586b4e697e7c  latest.log
+a254b527b21e71ec7af903ff4233705900670c55865cd2cb74e33b0a44dbbe4a  launcher-last.log
+d20a51186ec5575a998998b5138549d795baeb3d5c2f88fb14b21f6943db68f1  2026-11-28-2.log.gz
+3f0f34c7d7c2a89b8b0e4a40faa619260f95f029f0dd725e5b3d6f0935b1ea0e  options.txt
+```
+
+## Siguiente
+
+1. CI de este cambio e instalación en el V2249.
+2. Línea base reproducible contra el staging local (adb reverse, cuenta sintética): FPS y frametimes con SurfaceFlinger, PSS de `:game`, temperatura y 15 min de duración.
+3. A/B en el mismo teléfono: Sodium, ImmediatelyFast, EntityCulling, por separado y combinados.
+4. Arranque: REI y WaterMedia en móvil, sin perder funciones de juego.
+5. Rebase sobre el Zalith actual (CVE).

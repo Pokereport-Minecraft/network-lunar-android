@@ -12,6 +12,8 @@ import android.view.Gravity
 import android.widget.*
 import androidx.core.content.FileProvider
 import com.movtery.zalithlauncher.ui.activities.SplashActivity
+import online.pokereport.lunar.perf.DeviceProbe
+import online.pokereport.lunar.perf.PerformanceTier
 import org.json.JSONObject
 import java.io.File
 import java.net.URL
@@ -23,6 +25,8 @@ class LunarHome : Activity() {
     private val origin = "https://pokereport.online/descargas/android-lunar/"
     private val io = Executors.newSingleThreadExecutor()
     private lateinit var status: TextView
+    private lateinit var profile: TextView
+    private lateinit var notice: TextView
     private lateinit var play: Button
     private lateinit var repair: Button
     private lateinit var enter: Button
@@ -49,11 +53,28 @@ class LunarHome : Activity() {
         label("POKEREPORT",14f)
         label("Network Lunar",34f).setTypeface(Typeface.DEFAULT,Typeface.BOLD)
         status = label("Minecraft Java · Mobile Lite",16f)
+        profile = label("Analizando tu dispositivo…",13f).apply { setTextColor(Color.rgb(190,176,230)) }
+        notice = label("",14f).apply { setTextColor(Color.rgb(255,196,120)); visibility=android.view.View.GONE }
         play = button("JUGAR") { sync(true,false) }
         repair = button("Instalar o reparar Mobile Lite") { sync(true,true) }
         enter = button("Perfiles y controles") { startActivity(Intent(this,SplashActivity::class.java)); finish() }
         setContentView(ScrollView(this).apply { isFillViewport=true; addView(panel) })
         sync(false,false)
+        probe()
+    }
+    /** Lunar Performance Engine en modo observación: detecta y diagnostica, sin cambiar ajustes. */
+    private fun probe() = io.execute {
+        val facts=runCatching { DeviceProbe.facts(this) }.getOrNull()
+        val exit=runCatching { DeviceProbe.lastGameExit(this) }.getOrNull()
+        val text=facts?.let { f ->
+            val a=PerformanceTier.assess(f)
+            android.util.Log.i("LunarPerf","facts=$f assessment=$a")
+            "Perfil detectado: "+a.tier.label+(a.limiter?.let { " · limita "+it.label } ?: "")+(f.gpuRenderer?.let { " · $it" } ?: "")
+        } ?: "No se pudo analizar el dispositivo"
+        ui {
+            profile.text=text
+            exit?.message?.let { notice.text=it; notice.visibility=android.view.View.VISIBLE }
+        }
     }
     private fun dp(value: Int) = (value*resources.displayMetrics.density).toInt()
     private fun ui(action: () -> Unit) = runOnUiThread { if (!isFinishing && !isDestroyed) action() }
