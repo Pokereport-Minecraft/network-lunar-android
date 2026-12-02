@@ -45,6 +45,9 @@
         android:allowNativeHeapPointerTagging="false"
         tools:targetApi="33"
         tools:ignore="DiscouragedApi">
+        <!-- Network Lunar: permite perfilar desde adb (Perfetto heapprofd, simpleperf, Macrobenchmark).
+             No habilita depuración ni acceso a datos: solo el shell puede perfilar. -->
+        <profileable android:shell="true" tools:targetApi="29" />
         <activity android:name="online.pokereport.lunar.LunarHome" android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
