@@ -68,6 +68,24 @@ Fallo corregido en esta rama: `copyDirectoryContents` copiaba uno a uno y **trag
 
 Fricción para la etapa B: entre JUGAR y la partida hay seis interacciones manuales que un jugador nuevo no debería ver (acuerdo, extracción, nombre, tutorial, tipo de cuenta, segundo Jugar). El acuerdo se mantiene, pero debe presentarse en español y dentro del flujo de PokeReport.
 
+## Línea base y A/B de heap (02-12, V2249, staging 0.4.88 sintético, punto de aparición, 5 min)
+
+Metodología: `tools/lunar-perf/medir.py` (SurfaceFlinger `--latency` de la capa de VMActivity cada 2 s; meminfo y estado térmico cada 30 s). Mismo mundo, misma posición, ajustes del pack Lite (4 chunks, 30 FPS, MobileGlues, 60 %), sin tocar el teléfono.
+
+| | Heap 2560 MB (base) | Heap 1792 MB |
+|---|---|---|
+| Arranque | 321,7 s (375,7 s en frío) | 326,5 s |
+| FPS medio / mediana | **9,32 / 9,98** | 3,46 / 4,99 |
+| 1 % / 0,1 % low | 1,05 / 0,60 | 0,64 / 0,54 |
+| Fotograma p50 / p95 / p99 | 100 / 267 / 601 ms | 200 / 785 / 1319 ms |
+| PSS del proceso | 4,19–4,22 GB | 3,25–3,27 GB |
+| Estado térmico | 0 (37,8–38,2 °C) | 0 (37,8–38,2 °C) |
+
+- **Conjunto vivo del heap: ~1,6 GB** después de cada GC (`-Xlog:gc`). Con 1792 MB, G1 vive en marcado concurrente con *remark* de hasta 851 ms. Bajar el heap empeora.
+- Sistema durante la base: 74 MB libres, `MemAvailable` 450 MB y 5,0 de 6 GB de swap zram usados. El kernel consume un 147 % de CPU de sistema. Por hilos: render 85 %, C2 73 %, driver Mali 50 %, y tres mezcladores de OpenAL.
+- Conclusión: en este teléfono el límite es el **tamaño del contenido cargado** (265 mods y 37 resource packs) más el gasto nativo, no la configuración de la JVM. La temperatura no influye. Las siguientes palancas son reducir el conjunto vivo (REI, resource packs cosméticos, mods solo de escritorio) y medir Sodium.
+- El staging del móvil estaba en Cobblemon 1.8.1. Con el cliente 0.4.88 (Cobblemon 1.8.4) el `DataTracker` fallaba (índice 56 de 47) y desconectaba. Se actualizaron sus JAR a los de la réplica 0.4.88, con copia de los anteriores en `mods-0475-20261202`.
+
 ## Siguiente
 
 1. CI de este cambio e instalación en el V2249.

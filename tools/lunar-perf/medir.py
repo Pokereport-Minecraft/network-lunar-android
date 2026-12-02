@@ -21,10 +21,22 @@ def adb(serial, *args, timeout=30):
 
 
 def game_layer(serial):
-    layers = adb(serial, "shell", "dumpsys", "SurfaceFlinger", "--list").splitlines()
-    cands = [l.strip() for l in layers if PKG in l and "SurfaceView" in l and "BLAST" in l] or \
-            [l.strip() for l in layers if PKG in l and "SurfaceView" in l]
-    return cands[-1] if cands else None
+    """Capa con búfer del juego. Android ≤ 13 lista nombres sueltos; Android 14+ los envuelve en
+    RequestedLayerState{nombre parentId=…}. El juego se dibuja en la ventana de VMActivity, no en un SurfaceView."""
+    names = []
+    for line in adb(serial, "shell", "dumpsys", "SurfaceFlinger", "--list").splitlines():
+        line = line.strip()
+        m = re.match(r"RequestedLayerState\{(.+?) (?:parentId|type)=", line)
+        names.append(m.group(1) if m else line)
+    cands = [n for n in names if n.startswith(PKG + "/") and "VMActivity#" in n] or \
+            [n for n in names if PKG in n and "SurfaceView" in n]
+    # La de más fotogramas registrados es la que recibe los búferes del juego.
+    best, rows = None, 0
+    for n in cands:
+        c = len(adb(serial, "shell", "dumpsys", "SurfaceFlinger", "--latency", f"'{n}'").splitlines())
+        if c > rows:
+            best, rows = n, c
+    return best if rows > 2 else None
 
 
 def latency(serial, layer):
